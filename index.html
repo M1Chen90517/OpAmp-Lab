@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>运放与滤波器 · 扫频台</title>
+<style>body{background:#0c1928;color:#e1e9f6;max-width:920px;margin:6vh auto;padding:0 5%;font:17px/1.7 system-ui}small,output{color:#68e6cb}section,svg{background:#14273d;border-radius:16px}section{padding:20px;margin:18px 0}svg,img{width:100%;display:block}button,select{padding:9px 16px;border:0;border-radius:7px;background:#80ead7;color:#123;font:inherit;margin:4px}input{accent-color:#80ead7}output{display:block;font:18px/2 monospace}h1{line-height:1.25}details{margin:1em 0}summary,button{cursor:pointer}</style>
+<small>M1Chen90517　 /　 ELECTRONICS LAB</small><h1>运放与滤波器 · 扫频台</h1><select id="mode"><option>反相放大</option><option>同相放大</option><option>无源 RC 低通</option><option selected>反相有源低通</option></select>
+<p id="wire"></p><svg viewBox="0 0 700 300" id="plot"></svg>
+<section>频率 <input id="freq" type="range" min="0" max="5" step=".001" value="3">
+反馈电阻 <input id="rf" type="range" min="1" max="100" value="20"> kΩ
+<output id="result"></output></section>R = 10 kΩ　 C = 10 nF　｜　理想小信号模型，未计入供电限幅和运放带宽。
+<script src="model.js"></script><script>
+const [m,f,r]=document.querySelectorAll('select,input')
+function draw(){
+ const i=m.selectedIndex,k=+r.value,F=10**f.value
+ r.disabled=i===2
+ document.querySelector('#wire').textContent=['Vin 经 R 到负端，Rf 从输出反馈到负端，正端接地','Vin 接正端，负端经 R 接地、经 Rf 接输出','Vin 经 R 到输出，C 从输出接地。此模式不使用 Rf','Vin 经 R 到负端，Rf 与 C 并联反馈，正端接地'][i]
+ const gain=u=>response(i,u,1e4,1e-8,k*1000)
+ let s='<g fill="#aac0db" font-size="14" stroke-width="1">'
+ for(let j=0;j<=5;j++)s+='<text x="'+(48+j*118)+'" y="285">10^'+j+' Hz</text>'
+ for(let j=0;j<=5;j++)s+='<path stroke="#34516c" d="M60 '+(20+48*j)+'h590"/><text x="4" y="'+(25+48*j)+'">'+(20-20*j)+' dB</text>'
+ let line=''
+ for(let j=0;j<=500;j++)line+=(j?'L':'M')+(60+j*1.18)+' '+(68-2.4*gain(10**(j/100))[0])
+ document.querySelector('#plot').innerHTML=s+'</g><path fill="none" stroke="#68e6cb" stroke-width="3" d="'+line+'"/><path stroke="#ffc871" d="M'+(60+118*f.value)+' 20v240"/>'
+ const [db,deg]=gain(F)
+ document.querySelector('#result').textContent=F.toFixed(1)+' Hz · '+db.toFixed(2)+' dB · '+deg.toFixed(1)+'°'+(i===2?'':' · Rf '+k+' kΩ')+(i<2?'':' · fc '+(1/(2*Math.PI*(i===2?10:k)*1e-5)).toFixed(1)+' Hz')
+}
+document.oninput=draw;draw()</script></html>
