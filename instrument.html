@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三运放仪表放大器 · 共模抑制</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / INSTRUMENT</small><h1>三运放仪表放大器 · 共模抑制</h1><p>点「两端同压」，再改变共模电压。试着把电阻偏差调回零，看残余输出怎样变化。</p>
+<section><label>共模 V <input type="range" id="cm" min="-3" max="3" step=".1"><b id="cv"></b></label><br>
+<label>差模 mV <input type="range" id="diff" min="-50" max="50"><b id="dv"></b></label><br>
+<label>Rg kΩ <input type="range" id="rg" min="1" max="20"><b id="rv"></b></label><br>
+<label>接地电阻偏差 % <input type="range" id="err" min="-2" max="2" step=".1"><b id="ev"></b></label>
+<div><button id="same">两端同压</button><button id="match">电阻匹配</button><button id="reset">重置</button></div>
+<p id="stage"></p><output id="out"></output><p id="loss"></p></section>
+<p>A = 共模 − 差模/2，B = 共模 + 差模/2。前级差模增益 G = 1 + 20/Rg，Rg 用 kΩ 表示。令 k = 1 + 偏差百分数/100，后级输出为 2kB′/(1+k) − A′。匹配时输出为 G(B−A)。仅模拟电阻比失配，忽略饱和、噪声与运放自身误差。</p>
+<script>
+const el=id=>document.getElementById(id);
+function model(c,d,r,e){
+ const a=c-d/2000,b=c+d/2000,k=1+e/100,g=1+20/r;
+ const l=a+(a-b)*10/r,h=b+(b-a)*10/r;
+ return {l,h,g,out:1000*(2*h*k/(1+k)-l),ideal:d*g};
+}
+function draw(){
+ const x=['cm','diff','rg','err'].map((s,i)=>{
+ const v=+el(s).value;el(['cv','dv','rv','ev'][i]).textContent=v;return v});
+ const {l,h,g,out,ideal}=model(...x);
+ el('stage').textContent='前级增益 '+g.toFixed(2)+'　A′ '+l.toFixed(4)+' V　B′ '+h.toFixed(4)+' V';
+ el('out').textContent='输出 '+out.toFixed(3)+' mV';
+ el('loss').textContent='匹配时 '+ideal.toFixed(3)+' mV　失配引入 '+(out-ideal).toFixed(3)+' mV';
+}
+for(const id of ['cm','diff','rg','err'])el(id).oninput=draw;
+el('same').onclick=()=>{el('diff').value=0;draw()};
+el('match').onclick=()=>{el('err').value=0;draw()};
+el('reset').onclick=()=>{el('cm').value=2;el('diff').value=5;el('rg').value=2;el('err').value=1;draw()};
+el('reset').onclick();
+</script></html>
