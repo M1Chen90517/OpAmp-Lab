@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>差分与求和 · 两路电压如何叠加</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / SUMMER</small><h1>差分与求和 · 两路电压如何叠加</h1><p>先让两路输入相同，比较差分与求和。再反转 B，查看哪种电路的输出变为零。</p>
+<section><label>输入 A <input type="range" id="a" min="-6" max="6" step="0.5"><b id="av"></b></label><br>
+<label>输入 B <input type="range" id="b" min="-6" max="6" step="0.5"><b id="bv"></b></label>
+<div><button id="same">B = A</button><button id="opp">B = −A</button><button id="clip">查看限幅</button></div>
+<div id="table"></div></section>
+<p>横条中心为 0 V，左端 −10 V，右端 +10 V。蓝绿为线性范围，橙色表示理想结果超出教学限幅。实际输出范围随供电、负载和器件而变。</p>
+<details><summary>怎样连接电阻？</summary><p>差分：A 经 10 kΩ 接反相端，B 经 10 kΩ 接同相端，同相端另接 20 kΩ 到地。反相求和：A、B 各经 10 kΩ 接反相端。同相求和：两路各经 10 kΩ 接同相端，反相端用 20 kΩ 接地。加减：沿用反相求和的两路输入，把同相端改接 1 V 参考源。四种电路的反馈电阻均为 20 kΩ。</p></details>
+<script>
+const el=id=>document.getElementById(id);
+function solve(a,b){
+ return [2*(b-a),-2*(a+b),a+b,5-2*a-2*b].map(x=>({x,y:Math.min(10,Math.max(-10,x))}));
+}
+function draw(){
+ const a=+el('a').value,b=+el('b').value;
+ el('av').textContent=a+' V';el('bv').textContent=b+' V';
+ const titles=['差分　2(B − A)','反相求和　−2(A + B)','同相求和　A + B','加减　5 − 2A − 2B'];
+ el('table').innerHTML=solve(a,b).map(({x,y},i)=>'<p>'+titles[i]+'　'+x+' V'+(x===y?'':' → 限幅 '+y+' V')+'</p><div style="background:linear-gradient(90deg,#0f1b26 49.8%,white 50%,#0f1b26 50.2%)"><div style="height:14px;margin-left:'+(50+Math.min(0,y*5))+'%;width:'+Math.abs(y*5)+'%;background:'+(x===y?'#71e7cd':'#ffc475')+'"></div></div>').join('');
+}
+el('a').value=2;el('b').value=2;
+el('a').oninput=el('b').oninput=draw;
+el('same').onclick=()=>{el('b').value=el('a').value;draw()};
+el('opp').onclick=()=>{el('b').value=-el('a').value;draw()};
+el('clip').onclick=()=>{el('a').value=el('b').value=6;draw()};
+draw();
+</script></html>
