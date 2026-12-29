@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>占空比可调的多谐振荡器</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / RELAX</small><h1>占空比可调的多谐振荡器</h1><p>保持电容不变，交换两条支路的电阻。观察频率和高电平所占比例。</p>
+<section><label>充电 kΩ <input id="up" type="range" min="1" max="100" value="30"><b id="u"></b></label><br>
+<label>放电 kΩ <input id="down" type="range" min="1" max="100" value="70"><b id="d"></b></label><br>
+<label>电容 nF <input id="cap" type="range" min="1" max="100" value="10"><b id="v"></b></label>
+<button id="swap">交换电阻</button><button id="equal">设为对称</button><output id="result"></output>
+<svg viewBox="0 0 720 250" id="graph" role="img" aria-label="三个周期内的输出方波与电容电压"></svg>
+<p id="times"></p></section><p><b>橙色方波</b>表示输出（±1），绿色曲线表示电容电压，虚线表示 ±0.5 阈值。横轴自动缩放到三个周期。理想模型忽略器件压降、延迟与负载。</p>
+<script>
+const el=id=>document.getElementById(id);
+function model(a,b,c){
+ const h=a*c*Math.log(3),l=b*c*Math.log(3),t=h+l;
+ return {h,l,t,f:1e6/t,duty:h/t,charge:x=>1-1.5*Math.exp(-x/(a*c)),discharge:x=>-1+1.5*Math.exp(-x/(b*c))};
+}
+function draw(){
+ const a=+el('up').value,b=+el('down').value,c=+el('cap').value;
+ el('u').textContent=a;el('d').textContent=b;el('v').textContent=c;
+ const m=model(a,b,c);
+ el('result').textContent=m.f.toFixed(2)+' Hz　'+(100*m.duty).toFixed(1)+'%';
+ el('times').textContent='高 '+m.h.toFixed(2)+' µs　低 '+m.l.toFixed(2)+' µs　周期 '+m.t.toFixed(2)+' µs';
+ let square='M0 25',curve='M0 175';
+ for(let k=0;k<3;k++){
+  const start=k*240,w=240*m.duty;
+  square+='H'+(start+w)+'V225H'+(start+240)+'V25';
+  for(let i=1;i<=80;i++)curve+='L'+(start+w*i/80)+' '+(125-100*m.charge(m.h*i/80));
+  for(let i=1;i<=80;i++)curve+='L'+(start+w+(240-w)*i/80)+' '+(125-100*m.discharge(m.l*i/80));
+ }
+ el('graph').innerHTML='<g fill="none" stroke-width="3"><path d="M0 75H720M0 175H720" stroke="#8096a6" stroke-dasharray="4 8"/><path stroke="#ffc475" d="'+square+'"/><path stroke="#71e7cd" d="'+curve+'"/></g>';
+}
+for(const id of ['up','down','cap'])el(id).oninput=draw;
+el('swap').onclick=()=>{const a=el('up'),b=el('down');[a.value,b.value]=[b.value,a.value];draw()};
+el('equal').onclick=()=>{el('up').value=el('down').value=50;draw()};
+el('up').value=30;el('down').value=70;el('cap').value=10;draw();
+</script></html>
