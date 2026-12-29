@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>积分与微分 · 同一正弦输入</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / CALCULUS</small><h1>积分与微分 · 同一正弦输入</h1><p>把频率加倍，观察哪一路峰值减半。两张图共用时间轴，各自标注满幅电压。</p>
+<section><label>频率 Hz <input id="freq" type="range" min="100" max="2000" step="10"><b id="hz"></b></label><br>
+<label>R / kΩ <input id="res" type="range" min="1" max="50"><b id="r"></b></label>　C = 10 nF
+<div><button id="twice">频率 × 2（上限 2000 Hz）</button><button id="reset">恢复初值</button></div>
+<output id="time"></output><svg viewBox="0 0 720 365" id="plot" aria-label="两周期输入与两种运算的输出"></svg>
+<p id="note"></p></section>
+<p>灰色为输入。反相积分输出为 cos(ωt)/(ωRC)，反相微分输出为 −ωRC cos(ωt)。输入峰顶斜率为零，两路输出在这里都过零。图中未限制供电摆幅，也未模拟积分漂移或高频噪声。</p>
+<script>
+const el=id=>document.getElementById(id);
+function sample(f,r,t){
+ const w=2*Math.PI*f,x=w*t,k=w*r*1e-5;
+ return [Math.sin(x),Math.cos(x)/k,-k*Math.cos(x)];
+}
+function draw(){
+ const f=+el('freq').value,r=+el('res').value;
+ el('hz').textContent=f;el('r').textContent=r;
+ el('time').textContent='周期 '+(1000/f).toFixed(3)+' ms';
+ let svg='';
+ for(let j=1;j<=2;j++){
+  const mid=90+180*(j-1),peak=Math.abs(sample(f,r,0)[j]),scale=Math.max(peak,1);
+  const color=j===1?'#71e7cd':'#ffc475';
+  svg+='<text x="8" y="'+(mid-67)+'" fill="'+color+'">'+(j===1?'积分':'微分')+'峰值 '+peak.toFixed(3)+' V　纵轴 ±'+scale.toFixed(3)+' V</text><path stroke="#527589" d="M0 '+mid+'h720"/>';
+  for(const index of [0,j]){
+   let path='';
+   for(let i=0;i<=720;i++)path+=(i?'L':'M')+i+' '+(mid-60*sample(f,r,i/(360*f))[index]/scale);
+   svg+='<path fill="none" stroke="'+(index?color:'#9daeb9')+'" stroke-width="2" d="'+path+'"/>';
+  }
+ }
+ el('plot').innerHTML=svg;
+ el('note').textContent='横轴 0 至 '+(2000/f).toFixed(3)+' ms。两路等幅的频率为 '+(1/(2*Math.PI*r*1e-5)).toFixed(1)+' Hz。';
+}
+el('freq').oninput=el('res').oninput=draw;
+el('twice').onclick=()=>{el('freq').value=Math.min(2000,el('freq').value*2);draw()};
+el('reset').onclick=()=>{el('freq').value=500;el('res').value=20;draw()};
+el('reset').onclick();
+</script></html>
