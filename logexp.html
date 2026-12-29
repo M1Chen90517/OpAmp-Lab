@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>对数压缩与指数还原</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / LOGEXP</small><h1>对数压缩与指数还原</h1><p>把输入从 0.01 V 调到 0.1 V，再调到 1 V。观察每次增加十倍时，对数输出改变多少。</p>
+<section><label>输入电压 <input id="x" type="range" min="-2" max="1" step=".01"><b id="vin"></b></label><br>
+<label>还原级偏差 <input id="delta" type="range" min="-20" max="20" step="1"><b id="pct"></b></label>
+<div><button id="decade">输入 × 10（上限 10 V）</button><button id="match">消除偏差</button></div>
+<output id="value"></output><p id="err"></p>
+<svg id="chart" viewBox="0 0 680 270" aria-label="输入电压的对数刻度和对数放大器输出"></svg></section>
+<p>图中横轴按十倍间隔排列，纵轴为对数级输出，单位 V。Vref = 1 V，K₁ = 0.1 V，K₂ = K₁ × (1 + 偏差)。橙点表示选中的工作点。只讨论正输入，不含电源限幅、器件温漂及结电流误差。</p>
+<script>
+const el=id=>document.getElementById(id);
+function convert(v,d){
+ if(!(v>0) || !(d>-100))throw new RangeError();
+ const z=-.1*Math.log(v),out=Math.exp(-z/(.1*(1+d/100)));
+ return {z,out,error:100*(out/v-1)};
+}
+function render(){
+ const k=+el('x').value,d=+el('delta').value,v=10**k,r=convert(v,d);
+ el('vin').textContent=v.toFixed(4)+' V';el('pct').textContent=d+'%';
+ el('value').textContent='对数级 '+r.z.toFixed(4)+' V';
+ el('err').textContent='还原 '+r.out.toFixed(5)+' V　相对误差 '+r.error.toFixed(3)+'%';
+ let svg='<path stroke="#71e7cd" stroke-width="3" d="M60 30L630 225"/>';
+ for(let i=0;i<=3;i++){
+ const x=60+i*190,y=30+i*65;
+ svg+='<path stroke="#7c93a6" stroke-dasharray="3 5" d="M60 '+y+'H'+x+'V235"/><g fill="#edf4fa" text-anchor="middle"><text x="'+x+'" y="255">'+[.01,.1,1,10][i]+' V</text><text x="29" y="'+(y+5)+'">'+convert(10**(i-2),0).z.toFixed(2)+'</text></g>';
+ }
+ el('chart').innerHTML=svg+'<circle cx="'+(60+(k+2)*190)+'" cy="'+(30+(k+2)*65)+'" r="7" fill="#ffc475"/>';
+}
+el('x').value=-2;el('delta').value=0;
+el('x').oninput=el('delta').oninput=render;
+el('decade').onclick=()=>{el('x').value=Math.min(1,+el('x').value+1);render()};
+el('match').onclick=()=>{el('delta').value=0;render()};render();
+</script></html>
