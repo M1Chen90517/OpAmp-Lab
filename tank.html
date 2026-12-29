@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LC 振荡器 · 反馈网络与调谐</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / TANK</small><h1>LC 振荡器 · 反馈网络与调谐</h1><p>将附加调谐电容 C₃ 调小，观察最后一行。再交换 C₁ 和 C₂，比较哪些频率会变。</p>
+<section><div><label>L₁ / µH <input type="range" id="a" min="1" max="100"><b id="av"></b></label>
+<label>L₂ / µH <input type="range" id="b" min="1" max="100"><b id="bv"></b></label></div>
+<div><label>C₁ / pF <input type="range" id="c" min="10" max="500"><b id="cv"></b></label>
+<label>C₂ / pF <input type="range" id="d" min="10" max="500"><b id="dv"></b></label></div>
+<label>C₃ / pF <input type="range" id="e" min="1" max="200"><b id="ev"></b></label>
+<button id="swap">交换 C₁、C₂</button><button id="reset">恢复初始值</button>
+<div id="rows"></div></section>
+<p>频率 f = 1/(2π√LC)。条形长度按本页最高频率归一化。C₁₂ = C₁C₂/(C₁+C₂)，C₁₂₃ 为 C₁₂ 与 C₃ 再串联。电感三点式假设两节无互感，主回路忽略次级负载。此模型不判断能否起振、稳幅或失真。</p>
+<script>
+const el=id=>document.getElementById(id);
+function tank(a,b,c,d,e){
+ const u=c*d/(c+d);
+ return [[a,c],[a+b,c],[a,u],[a,u*e/(u+e)]].map(([l,p])=>1000/(2*Math.PI*Math.sqrt(l*p)));
+}
+const ids=['a','b','c','d','e'];
+function draw(){
+ const f=tank(...ids.map(id=>{el(id+'v').textContent=el(id).value;return +el(id).value}));
+ el('rows').innerHTML=f.map((v,j)=>'<p>'+['主回路 L₁、C₁','电感三点式 L₁+L₂、C₁','电容三点式 L₁、C₁₂','附加调谐电容 L₁、C₁₂₃'][j]+'　<b>'+v.toFixed(3)+' MHz</b></p><div style="height:8px;background:#71e7cd;width:'+100*v/Math.max(...f)+'%"></div>').join('');
+}
+ids.forEach(id=>el(id).oninput=draw);
+el('reset').onclick=()=>{ids.forEach((id,i)=>el(id).value=[20,10,100,300,30][i]);draw()};
+el('swap').onclick=()=>{let v=el('c').value;el('c').value=el('d').value;el('d').value=v;draw()};
+el('reset').onclick();
+</script></html>
