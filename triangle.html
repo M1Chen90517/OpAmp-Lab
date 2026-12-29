@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三角波发生器 · 上升与下降时间</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / TRIANGLE</small><h1>三角波发生器 · 上升与下降时间</h1><p>先让充放电电流相同，再只增大充电电流。观察绿色斜坡与橙色开关信号的变化。</p>
+<section><label>充电电流 µA <input type="range" id="up" min="10" max="200"><b id="uv"></b></label><br>
+<label>放电电流 µA <input type="range" id="down" min="10" max="200"><b id="dv"></b></label><br>
+<label>电容 nF <input type="range" id="cap" min="1" max="100"><b id="cv"></b></label>
+<div><button id="sym">等电流</button><button id="swap">交换电流</button></div>
+<output id="read"></output><p id="timing"></p>
+<svg id="wave" viewBox="0 0 720 302" aria-label="两个周期的电容电压与充电使能"></svg>
+<p id="axis"></p></section>
+<p>上图纵轴为电容电压，下图高电平表示充电。占空比指充电使能为高的时间比例。由 I = C ΔV/Δt，每段跨过 2 V，电流加倍时该段用时减半。忽略开关延迟和非线性。</p>
+<script>
+const el=id=>document.getElementById(id);
+function ramp(u,d,c){
+ const a=2*c/u,b=2*c/d,t=a+b;
+ return {a,b,t,v:x=>{const y=x%t;return y<a?-1+u*y/c:1-d*(y-a)/c}};
+}
+function render(){
+ const m=ramp(...['up','down','cap'].map((id,i)=>{el(['uv','dv','cv'][i]).textContent=el(id).value;return +el(id).value}));
+ const x=320*m.a/m.t;
+ el('read').textContent=(1000/m.t).toFixed(1)+' Hz　占空比 '+(100*m.a/m.t).toFixed(1)+'%';
+ el('timing').textContent='上升 '+m.a.toFixed(3)+' ms　下降 '+m.b.toFixed(3)+' ms';
+ let g='<g fill="#eef6ff"><text x="4" y="35">+1 V</text><text x="4" y="115">0 V</text><text x="4" y="195">−1 V</text><text x="4" y="240">开</text><text x="4" y="285">关</text></g><path stroke="#70849a" d="M60 110h640"/>';
+ for(const left of [60,380]){
+ g+='<g fill="none" stroke-width="3"><path stroke="#71e7cd" d="M'+left+' 190L'+(left+x)+' 30L'+(left+320)+' 190"/><path stroke="#ffc475" d="M'+left+' 280V235h'+x+'V280H'+(left+320)+'"/></g>';
+ }
+ el('wave').innerHTML=g;el('axis').textContent='横轴 0 至 '+(2*m.t).toFixed(3)+' ms，显示两个周期。';
+}
+el('up').value=80;el('down').value=40;el('cap').value=20;
+el('up').oninput=el('down').oninput=el('cap').oninput=render;
+el('sym').onclick=()=>{el('down').value=el('up').value;render()};
+el('swap').onclick=()=>{const v=el('up').value;el('up').value=el('down').value;el('down').value=v;render()};
+render();
+</script></html>
