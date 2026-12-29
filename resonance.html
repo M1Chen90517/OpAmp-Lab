@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RC 选频与并联 LC 谐振</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / RESONANCE</small><h1>RC 选频与并联 LC 谐振</h1><p>先改变 R，再改变 C。对照两行峰值频率和带宽，观察哪些量一起变化。</p>
+<section><label>R / kΩ <input id="r" type="range" min="1" max="20"><b id="rv"></b></label><br>
+<label>C / nF <input id="c" type="range" min="1" max="100"><b id="cv"></b></label><br>
+<label>L / mH <input id="l" type="range" min="1" max="100"><b id="lv"></b></label>
+<button id="reset">恢复初值</button>
+<div id="rows"></div></section>
+<p>横轴为频率与各自峰值频率之比，从 0.1 到 10，中心为 1。纵轴为幅度与峰值之比，虚线为 1/√2。两种网络使用相同 R、C 参数，但电阻位置不同。</p>
+<p>等值 RC 网络的中心频率为 1/(2πRC)，此时反馈比例为 1/3，理想文氏桥维持振荡需同相增益 3。并联 LC 支路的电纳在 1/(2π√(LC)) 处抵消，此时总阻抗为 R。本页不模拟起振、稳幅和寄生参数。</p>
+<script>
+const el=id=>document.getElementById(id);
+function networks(r,c,l){
+ const rc=1/(2*Math.PI*r*c),lc=1/(2*Math.PI*Math.sqrt(l*c));
+ return [[rc,1/3],[lc,r*Math.sqrt(c/l)]].map(([f,q])=>{
+ const u=Math.hypot(1,0.5/q)+0.5/q;
+ return {f,lo:f/u,hi:f*u,amp:x=>1/Math.hypot(1,q*(x-1/x))};
+ });
+}
+function draw(){
+ const a=['r','c','l'].map(id=>{const x=+el(id).value;el(id+'v').textContent=x;return x});
+ el('rows').innerHTML=networks(a[0]*1000,a[1]*1e-9,a[2]*.001).map((m,i)=>{
+ let d='';
+ for(let j=0;j<=1200;j++)d+=(j?'L':'M')+j/2+' '+(125-120*m.amp(10**((j-600)/600)));
+ const fmt=n=>n.toFixed(2);
+ return '<p>'+(i?'并联 RLC · 阻抗':'RC 串并联 · 电压比')+'　峰值频率 '+fmt(m.f)+' Hz</p><svg viewBox="0 0 600 155" aria-label="归一化响应"><path d="M0 40.15H600M300 0V125" stroke="#91adbb" stroke-dasharray="5 5"/><path fill="none" stroke="'+(i?'#ffc475':'#71e7cd')+'" stroke-width="2" d="'+d+'"/><g fill="white"><text y="150">0.1</text><text x="295" y="150">1</text><text x="575" y="150">10</text></g></svg><div>半功率点 '+fmt(m.lo)+' 至 '+fmt(m.hi)+' Hz　带宽 '+fmt(m.hi-m.lo)+' Hz</div>';
+ }).join('');
+}
+for(const id of ['r','c','l'])el(id).oninput=draw;
+el('reset').onclick=()=>{el('r').value=5;el('c').value=10;el('l').value=10;draw()};
+el('reset').onclick();
+</script></html>

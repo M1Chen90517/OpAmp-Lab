@@ -56,3 +56,9 @@ R = 10 kΩ，Rf = 20 kΩ，C = 10 nF。试把有源级 Rf 加倍，低频增益�
 解压后双击 [instrument.html](instrument.html)。按 1-89 题材独立设计。输入级两个反馈电阻均为 10 kΩ，跨接电阻 Rg 设定增益。后级差分放大器的反相输入和反馈电阻均为 10 kΩ，同相支路的输入电阻为 10 kΩ，接地电阻加入可调偏差。
 
 运行 `node test-instrument.cjs` 复现检查，不需要安装依赖。
+
+## RC 选频与并联 LC 谐振
+
+解压后双击 [resonance.html](resonance.html)。对应 1-90 至 1-92 的无源网络。串联 RC 驱动并联 RC，输出取并联支路两端。并联 RLC 由理想交流电流源激励。两图独立归一化，分别计算相对峰值的 −3 dB 频率。
+
+运行 `node test-resonance.cjs` 复现检查，不需要安装依赖。
