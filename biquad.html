@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>五种二阶滤波器 · 幅度与相位</title><style>body{background:#0f1b26;color:#e5edf5;font:17px/1.7 system-ui;margin:6vw auto;width:min(90%,890px)}small,output{color:#71e7cd}h1{font-size:clamp(24px,4vw,37px)}section{background:#172c3c;border:1px solid #274559;padding:22px;border-radius:16px;margin:20px 0}button,input,select{accent-color:#71e7cd;padding:9px;border:1px solid #416075;font:inherit;border-radius:7px;margin:5px;background:#183449;color:white}button{cursor:pointer}button:hover{border-color:#71e7cd}output{display:block;font:bold clamp(22px,4vw,36px) monospace;margin:14px 0}p{color:#bfd3e1}svg{width:100%}b{color:#ffc475}</style><small>电子实验室 / BIQUAD</small><h1>五种二阶滤波器 · 幅度与相位</h1><p>把游标放在中心频率，看带通和带阻的输出。全通的幅度始终为 0 dB，移动游标看它的相位如何变化。</p>
+<section><label>品质因数 Q <input type="range" min="0.5" max="10" step="0.1" id="quality"><b id="qv"></b></label><br>
+<label>频率 <input id="freq" type="range" min="-200" max="200"><b id="fv"></b></label>
+<button id="center">回到 1 kHz</button>
+<svg id="plot" viewBox="0 0 740 340" aria-label="10 Hz 至 100 kHz 对数幅频响应"></svg>
+<div id="values"></div></section>
+<p>横轴为对数频率，纵轴为 dB，低于 −60 dB 的曲线贴底显示。相位取主值，零幅值处不定义。中心频率固定为 1 kHz，未模拟运放带宽与饱和。</p>
+<script>
+const el=id=>document.getElementById(id);
+function response(x,q){
+ const a=1-x*x,b=x/q,d=a*a+b*b;
+ return [[1,0],[-x*x,0],[0,b],[a,0],[a,-b]].map(([r,i])=>{
+ const re=(r*a+i*b)/d,im=(i*a-r*b)/d;
+ const mag=Math.hypot(re,im);
+ return {mag,db:mag?20*Math.log10(mag):null,phase:mag?Math.atan2(im,re)*180/Math.PI:null};
+ });
+}
+const colors=['#6ed9ff','#ffc475','#71e7cd','#ef92ac','#c8a8ff'];
+function draw(){
+ const k=+el('freq').value,q=+el('quality').value,x=10**(k/100),values=response(x,q);
+ el('qv').textContent=q;el('fv').textContent=(x*1000).toFixed(1)+' Hz';
+ let svg='',paths=['','','','',''];
+ for(let i=0;i<=4;i++){
+ const X=60+160*i,Y=35+65*i;
+ svg+='<path stroke="#486277" d="M'+X+' 35V295M60 '+Y+'H700"/><g fill="#eafaff" text-anchor="middle"><text x="30" y="'+(Y+5)+'">'+(20-i*20)+'</text><text x="'+X+'" y="322">'+['10 Hz','100','1k','10k','100k'][i]+'</text></g>';
+ }
+ for(let i=-200;i<=200;i++){
+ response(10**(i/100),q).forEach((z,j)=>paths[j]+=(i===-200?'M':'L')+(380+i*1.6)+' '+(100-3.25*Math.max(-60,z.db??-60)));
+ }
+ paths.forEach((p,j)=>svg+='<path d="'+p+'" fill="none" stroke="'+colors[j]+'" stroke-width="2.5"/>');
+ el('plot').innerHTML=svg+'<path stroke="white" stroke-dasharray="5 4" d="M'+(380+k*1.6)+' 35V295"/>';
+ el('values').innerHTML=values.map((z,j)=>'<div style="color:'+colors[j]+'">'+['低通','高通','带通','带阻','全通'][j]+'　'+(z.mag?z.db.toFixed(2)+' dB　'+z.phase.toFixed(1)+'°':'−∞ dB　相位未定义')+'</div>').join('');
+}
+el('freq').value=0;el('quality').value=1;
+el('center').onclick=()=>{el('freq').value=0;draw()};
+el('freq').oninput=el('quality').oninput=draw;draw();
+</script></html>

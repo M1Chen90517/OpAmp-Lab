@@ -44,3 +44,9 @@ R = 10 kΩ，Rf = 20 kΩ，C = 10 nF。试把有源级 Rf 加倍，低频增益�
 解压后双击 [logexp.html](logexp.html)。对应 1-79、1-80。采用归一化的理想运算模型，第一路输出 −K₁ ln(Vin/Vref)，第二路输出 Vref exp(−Vlog/K₂)。比较两级尺度系数匹配和失配时的相对误差。
 
 运行 `node test-logexp.cjs` 复现检查，不需要安装依赖。
+
+## 五种二阶滤波器 · 幅度与相位
+
+解压后双击 [biquad.html](biquad.html)。对应 1-83 至 1-88 的理想响应对比。令 p = j f/f₀，公共分母为 1 + p/Q + p²。低通、高通、带通、带阻和全通分子分别为 1、p²、p/Q、1 + p²、1 − p/Q + p²。
+
+运行 `node test-biquad.cjs` 复现检查，不需要安装依赖。
