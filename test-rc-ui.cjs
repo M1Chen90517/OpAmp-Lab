@@ -1,0 +1,18 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'rc.html'),'utf8');
+const elements={};
+for (const [,id] of html.matchAll(/id="(\w+)"/g)) elements[id]={setAttribute(k,v){this[k]=v}};
+Object.assign(elements.r,{value:10});elements.c.value=10;elements.v.value=5;
+const script=html.match(/<script>([\s\S]+?)<\/script>/)[1];
+vm.runInNewContext(script,{RC:require('./rc.js'),document:{getElementById:id=>elements[id]}});
+assert.equal(elements.readout.textContent,'100 μs · 3.161 V');
+assert.equal(elements.fc.textContent,'1591.55 Hz');
+elements.discharge.onclick();
+assert.equal(elements.readout.textContent,'100 μs · 1.839 V');
+elements.half.onclick();
+assert.equal(elements.readout.textContent,'69.315 μs · 2.500 V');
+elements.c.value=100;elements.c.onchange();elements.one.onclick();
+assert.equal(elements.fc.textContent,'159.15 Hz');
+assert.equal(elements.tau.textContent,'1 ms');
+assert(!elements.chart.innerHTML.includes('NaN'));
+console.log('PASS | simulated controls, time cursor, discharge and 10x capacitance');

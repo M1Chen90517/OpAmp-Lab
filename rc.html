@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC 充放电 · 时域实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 4%;max-width:1060px;background:#0c1928;color:#e1e9f6;font:16px/1.65 system-ui}
+h1,p{margin:0}h1{font-size:26px}a,small{color:#80ead7}button,select{color:inherit;background:#18304a;padding:9px 13px;border:1px solid #395573;border-radius:7px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#80ead7}button[aria-pressed=true],#export{background:#80ead7;color:#102739}
+header,nav,section,.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}nav{justify-content:start;margin:16px 0}label{flex:1;min-width:90px}select{display:block;width:100%}
+article{background:#112439;border-radius:16px;padding:16px;margin:17px 0}svg{width:100%;display:block;touch-action:pan-y;cursor:crosshair}svg text{fill:#b7cde6;font:16px monospace}input{width:100%;accent-color:#ffb35c}output{color:#ffbf75;font:600 18px monospace}
+section div{background:#19304a;padding:12px;border-radius:10px;flex:1;min-width:135px}strong{display:block;font:600 21px/1.6 monospace}section{margin:16px 0}#explain{color:#c5d5eb;margin:15px 0}footer{font-size:14px;color:#a3b6ce}
+@media(max-width:560px){body{font-size:14px}h1{font-size:21px}article{padding:7px}strong{font-size:17px}svg text{font-size:22px}button,select{padding:7px}output{font-size:15px}}
+</style>
+<header><h1>RC 充放电实验</h1><a href="index.html">返回扫频台 ↗</a></header>
+<nav><button aria-pressed="true" id="charge">充电</button><button aria-pressed="false" id="discharge">放电</button><button id="reset">恢复默认</button></nav>
+<div class="row">
+<label>电阻 / kΩ<select id="r"><option>1</option><option selected>10</option><option>47</option><option>100</option></select></label>
+<label>电容 / nF<select id="c"><option>1</option><option selected>10</option><option>100</option><option>1000</option></select></label>
+<label>电源 / V<select id="v"><option>3.3</option><option selected>5</option></select></label></div>
+<article>
+<div class="row"><small>电容电压 · V</small><output id="readout"></output></div>
+<svg id="chart" viewBox="0 0 780 312" role="img" aria-label="五个时间常数内的电容电压"></svg>
+<label>移动时间游标<input id="cursor" type="range" min="0" max="500" value="100"></label>
+</article>
+<div class="row"><button id="one">定位到 1τ</button><button id="half">电压达到 50%</button><button id="export">导出 CSV ↓</button></div>
+<section><div><small>时间常数 τ</small><strong id="tau"></strong></div><div><small>截止频率</small><strong id="fc"></strong></div><div><small>电容电流</small><strong id="current"></strong></div><div><small>达到 90% 变化量</small><strong id="t90"></strong></div></section>
+<p id="explain"></p>
+<footer>无源 RC 低通，输出取电容两端。充电施加电源阶跃，放电将输入接地。电流流入电容正端记为正。理想模型忽略负载、漏电和器件误差。</footer>
+<script src="rc.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let down=false, at=1, model;
+const time=t=>t<1000?+t.toFixed(3)+' μs':+(t/1000).toFixed(4)+' ms';
+function draw(){
+  const v=+$('v').value;
+  model=RC.circuit(+$('r').value,+$('c').value,v,down);
+  const {tau,fc,sample,crossing}=model;
+  const {voltage,current,t}=sample(tau*at);
+  const x=n=>66+n*138, y=u=>262-u/v*238;
+  $('charge').setAttribute('aria-pressed',!down);
+  $('discharge').setAttribute('aria-pressed',down);
+  $('cursor').value=Math.round(at*100);
+  $('readout').textContent=time(t)+' · '+voltage.toFixed(3)+' V';
+  $('current').textContent=(current*1000).toFixed(2)+' μA';
+  $('tau').textContent=time(tau);$('fc').textContent=fc.toFixed(2)+' Hz';
+  $('t90').textContent=time(crossing(down ? .1 : .9));
+  $('explain').textContent=(down?'放电时 U = U₀ × exp(−t/τ)，经过 1τ 还剩 36.8%。':'充电时 U = U₀ × (1 − exp(−t/τ))，经过 1τ 达到 63.2%。')+
+    '此处 τ = RC，截止频率为 1/(2πRC)。把电容换成原来的 10 倍，比较变化。';
+  let svg='';
+  for(let i=0;i<=5;i++){
+    const yy=y(v*i/5);
+    svg+='<path stroke="#284360" fill="none" d="M66 '+yy+'H756 M'+x(i)+' 24V262"/>'+
+      '<text x="55" y="'+(yy+6)+'" text-anchor="end">'+ +(v*i/5).toFixed(2)+'</text>'+
+      '<text x="'+x(i)+'" y="294" text-anchor="middle">'+i+'τ</text>';
+  }
+  const points=model.samples().map((p,i)=>x(i/100)+','+y(p.voltage)).join(' ');
+  $('chart').innerHTML=svg+'<polyline points="'+points+'" fill="none" stroke="#76ebcf" stroke-width="4"/>'+
+    '<path d="M'+x(at)+' 24V262" stroke="#ffb35c" stroke-width="2" stroke-dasharray="5 5"/>'+
+    '<circle cx="'+x(at)+'" cy="'+y(voltage)+'" r="7" fill="#ffb35c"/>';
+}
+$('charge').onclick=()=>{down=false;draw()};
+$('discharge').onclick=()=>{down=true;draw()};
+$('reset').onclick=()=>{for(const id of ['r','c','v'])$(id).selectedIndex=1;down=false;at=1;draw()};
+$('cursor').oninput=e=>{at=e.target.value/100;draw()};
+$('chart').onclick=e=>{const box=$('chart').getBoundingClientRect();at=Math.max(0,Math.min(5,Math.round(((e.clientX-box.left)*780/box.width-66)/1.38)/100));draw()};
+$('one').onclick=()=>{at=1;draw()};
+$('half').onclick=()=>{at=model.crossing(.5)/model.tau;draw()};
+for(const id of ['r','c','v'])$(id).onchange=draw;
+$('export').onclick=()=>{
+  const csv=['time_us,voltage_V,current_mA',...model.samples().map(p=>[p.t,p.voltage,p.current].join(','))].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=down?'discharge.csv':'charge.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+draw();
+</script></html>
